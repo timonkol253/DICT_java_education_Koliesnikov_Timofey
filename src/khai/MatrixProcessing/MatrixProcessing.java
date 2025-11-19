@@ -17,6 +17,7 @@ public class MatrixProcessing {
                 case 3 -> multiplyMatrices();
                 case 4 -> transposeMatrix();
                 case 5 -> calculateDeterminant();
+                case 6 -> inverseMatrix();
                 case 0 -> {
                     System.out.println("Goodbye!");
                     return;
@@ -32,6 +33,7 @@ public class MatrixProcessing {
         System.out.println("3. Multiply matrices");
         System.out.println("4. Transpose matrix");
         System.out.println("5. Calculate a determinant");
+        System.out.println("6. Inverse matrix");
         System.out.println("0. Exit");
         System.out.print("Your choice: > ");
     }
@@ -182,7 +184,7 @@ public class MatrixProcessing {
         return transposed;
     }
 
-    // Визначник матриці
+    // Визначник
     private static void calculateDeterminant() {
         System.out.print("Enter matrix size: > ");
         int n = scanner.nextInt();
@@ -205,12 +207,8 @@ public class MatrixProcessing {
     }
 
     private static double determinant(double[][] matrix, int size) {
-        if (size == 1) {
-            return matrix[0][0];
-        }
-        if (size == 2) {
-            return matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0];
-        }
+        if (size == 1) return matrix[0][0];
+        if (size == 2) return matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0];
 
         double det = 0.0;
         for (int j = 0; j < size; j++) {
@@ -235,6 +233,70 @@ public class MatrixProcessing {
             mi++;
         }
         return minor;
+    }
+
+    // Обернена матриця
+    private static void inverseMatrix() {
+        System.out.print("Enter matrix size: > ");
+        int n = scanner.nextInt();
+        int m = scanner.nextInt();
+
+        if (n != m) {
+            System.out.println("The operation cannot be performed.");
+            return;
+        }
+
+        double[][] matrix = readMatrix("Enter matrix:", n, m);
+        double det = determinant(matrix, n);
+
+        if (Math.abs(det) < 1e-10) {
+            System.out.println("This matrix doesn't have an inverse.");
+            return;
+        }
+
+        // Побудуємо матрицю алгебраїчних доповнень
+        double[][] cofactor = new double[n][n];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                double[][] minor = getMinor(matrix, n, i, j);
+                double minorDet = determinant(minor, n - 1);
+                double sign = ((i + j) % 2 == 0) ? 1.0 : -1.0;
+                cofactor[i][j] = sign * minorDet;
+            }
+        }
+
+        // Транспонуємо (союзна матриця)
+        double[][] adjugate = transposeMainDiagonal(cofactor, n, n);
+
+        // Поділити на детермінант
+        double[][] inverse = new double[n][n];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                inverse[i][j] = adjugate[i][j] / det;
+            }
+        }
+
+        printInverseResult(inverse);
+    }
+
+    private static void printInverseResult(double[][] matrix) {
+        System.out.println("The result is:");
+        for (double[] row : matrix) {
+            for (int j = 0; j < row.length; j++) {
+                if (j > 0) System.out.print(" ");
+                double val = row[j];
+                double rounded = Math.round(val * 100.0) / 100.0;
+
+                if (rounded == (long) rounded) {
+                    System.out.print((long) rounded);
+                } else {
+                    String s = String.format("%.2f", rounded);
+                    s = s.replaceFirst("\\.?0*$", ""); // Видаляє зайві нулі
+                    System.out.print(s);
+                }
+            }
+            System.out.println();
+        }
     }
 
     // Допоміжні методи
