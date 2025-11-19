@@ -16,6 +16,7 @@ public class MatrixProcessing {
                 case 2 -> multiplyByConstant();
                 case 3 -> multiplyMatrices();
                 case 4 -> transposeMatrix();
+                case 5 -> calculateDeterminant();
                 case 0 -> {
                     System.out.println("Goodbye!");
                     return;
@@ -30,6 +31,7 @@ public class MatrixProcessing {
         System.out.println("2. Multiply matrix by a constant");
         System.out.println("3. Multiply matrices");
         System.out.println("4. Transpose matrix");
+        System.out.println("5. Calculate a determinant");
         System.out.println("0. Exit");
         System.out.print("Your choice: > ");
     }
@@ -124,23 +126,22 @@ public class MatrixProcessing {
         int m = scanner.nextInt();
         double[][] matrix = readMatrix("Enter matrix:", n, m);
 
-        double[][] result = switch (transposeChoice) {
-            case 1 -> transposeMainDiagonal(matrix, n, m);
-            case 2 -> transposeSideDiagonal(matrix, n, m);
-            case 3 -> transposeVertical(matrix, n, m);
-            case 4 -> transposeHorizontal(matrix, n, m);
+        double[][] result = null;
+
+        switch (transposeChoice) {
+            case 1 -> result = transposeMainDiagonal(matrix, n, m);
+            case 2 -> result = transposeSideDiagonal(matrix, n, m);
+            case 3 -> result = transposeVertical(matrix, n, m);
+            case 4 -> result = transposeHorizontal(matrix, n, m);
             default -> {
                 System.out.println("Invalid option.");
-                yield null;
+                return;
             }
-        };
-
-        if (result != null) {
-            printResult(result);
         }
+
+        printResult(result);
     }
 
-    // 1. Main diagonal: A[i][j] → A[j][i]
     private static double[][] transposeMainDiagonal(double[][] matrix, int n, int m) {
         double[][] transposed = new double[m][n];
         for (int i = 0; i < n; i++) {
@@ -151,7 +152,6 @@ public class MatrixProcessing {
         return transposed;
     }
 
-    // 2. Side diagonal: A[i][j] → A'[m-1-j][n-1-i]
     private static double[][] transposeSideDiagonal(double[][] matrix, int n, int m) {
         double[][] transposed = new double[m][n];
         for (int i = 0; i < n; i++) {
@@ -162,7 +162,6 @@ public class MatrixProcessing {
         return transposed;
     }
 
-    // 3. Vertical line: A[i][j] → A[i][m-1-j]
     private static double[][] transposeVertical(double[][] matrix, int n, int m) {
         double[][] transposed = new double[n][m];
         for (int i = 0; i < n; i++) {
@@ -173,7 +172,6 @@ public class MatrixProcessing {
         return transposed;
     }
 
-    // 4. Horizontal line: A[i][j] → A[n-1-i][j]
     private static double[][] transposeHorizontal(double[][] matrix, int n, int m) {
         double[][] transposed = new double[n][m];
         for (int i = 0; i < n; i++) {
@@ -184,7 +182,62 @@ public class MatrixProcessing {
         return transposed;
     }
 
-    //Допоміжні методи
+    // Визначник матриці
+    private static void calculateDeterminant() {
+        System.out.print("Enter matrix size: > ");
+        int n = scanner.nextInt();
+        int m = scanner.nextInt();
+
+        if (n != m) {
+            System.out.println("The operation cannot be performed.");
+            return;
+        }
+
+        double[][] matrix = readMatrix("Enter matrix:", n, m);
+        double det = determinant(matrix, n);
+
+        System.out.println("The result is:");
+        if (det == Math.floor(det) && !Double.isInfinite(det)) {
+            System.out.println((long) det);
+        } else {
+            System.out.println(det);
+        }
+    }
+
+    private static double determinant(double[][] matrix, int size) {
+        if (size == 1) {
+            return matrix[0][0];
+        }
+        if (size == 2) {
+            return matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0];
+        }
+
+        double det = 0.0;
+        for (int j = 0; j < size; j++) {
+            double[][] minor = getMinor(matrix, size, 0, j);
+            double sign = (j % 2 == 0) ? 1.0 : -1.0;
+            det += sign * matrix[0][j] * determinant(minor, size - 1);
+        }
+        return det;
+    }
+
+    private static double[][] getMinor(double[][] matrix, int size, int row, int col) {
+        double[][] minor = new double[size - 1][size - 1];
+        int mi = 0;
+        for (int i = 0; i < size; i++) {
+            if (i == row) continue;
+            int mj = 0;
+            for (int j = 0; j < size; j++) {
+                if (j == col) continue;
+                minor[mi][mj] = matrix[i][j];
+                mj++;
+            }
+            mi++;
+        }
+        return minor;
+    }
+
+    // Допоміжні методи
     private static double[][] readMatrix(String prompt, int rows, int cols) {
         System.out.println(prompt);
         double[][] matrix = new double[rows][cols];
@@ -205,7 +258,6 @@ public class MatrixProcessing {
                     System.out.print(" ");
                 }
                 double val = row[j];
-                // Виводимо ціле число без .0, інакше — як double
                 if (val == Math.floor(val) && !Double.isInfinite(val)) {
                     System.out.print((long) val);
                 } else {
