@@ -9,39 +9,30 @@ public class MatrixProcessing {
 
         System.out.println("Вхід:");
 
-        // Зчитуємо матрицю A
-        int nA = scanner.nextInt();
-        int mA = scanner.nextInt();
-        int[][] matrixA = new int[nA][mA];
-        for (int i = 0; i < nA; i++) {
-            for (int j = 0; j < mA; j++) {
-                matrixA[i][j] = scanner.nextInt();
+        // Зчитуємо розміри матриці
+        int n = scanner.nextInt();
+        int m = scanner.nextInt();
+
+        // Зчитуємо матрицю
+        int[][] matrix = new int[n][m];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < m; j++) {
+                matrix[i][j] = scanner.nextInt();
             }
         }
 
-        // Зчитуємо матрицю B
-        int nB = scanner.nextInt();
-        int mB = scanner.nextInt();
-        int[][] matrixB = new int[nB][mB];
-        for (int i = 0; i < nB; i++) {
-            for (int j = 0; j < mB; j++) {
-                matrixB[i][j] = scanner.nextInt();
-            }
-        }
+        // Зчитуємо константу (останній рядок)
+        int constant = scanner.nextInt();
 
         System.out.println("Вихід:");
 
-        // Перевірка розмірів
-        if (nA != nB || mA != mB) {
-            System.out.println("ERROR");
-        } else {
-            for (int i = 0; i < nA; i++) {
-                for (int j = 0; j < mA; j++) {
-                    if (j > 0) System.out.print(" ");
-                    System.out.print(matrixA[i][j] + matrixB[i][j]);
-                }
-                System.out.println();
+        // Множимо кожен елемент на константу і виводимо
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < m; j++) {
+                if (j > 0) System.out.print(" ");
+                System.out.print(matrix[i][j] * constant);
             }
+            System.out.println();
         }
 
         scanner.close();
