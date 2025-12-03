@@ -8,19 +8,39 @@ public class RockPaperScissors {
         Scanner scanner = new Scanner(System.in);
         Random random = new Random();
 
-        // Зчитування вводу користувача
-        String userChoice = scanner.nextLine().trim().toLowerCase();
+        // Головний цикл гри
+        while (true) {
+            // Зчитування вводу користувача
+            String userInput = scanner.nextLine().trim().toLowerCase();
 
-        // Випадковий вибір комп'ютера
-        String computerChoice = getRandomOption(random);
+            // Перевірка команди виходу
+            if (userInput.equals("!exit")) {
+                System.out.println("Bye!");
+                break;
+            }
 
-        // Визначення результату гри
-        String result = determineWinner(userChoice, computerChoice);
+            // Перевірка валідності введення
+            if (!isValidOption(userInput)) {
+                System.out.println("Invalid input");
+                continue;
+            }
 
-        // Виведення результату
-        System.out.println(result);
+            // Випадковий вибір комп'ютера
+            String computerChoice = getRandomOption(random);
+
+            // Визначення результату гри
+            String result = determineWinner(userInput, computerChoice);
+
+            // Виведення результату
+            System.out.println(result);
+        }
 
         scanner.close();
+    }
+
+    // Перевіряє, чи є введення валідним варіантом
+    private static boolean isValidOption(String input) {
+        return input.equals("rock") || input.equals("paper") || input.equals("scissors");
     }
 
     // Повертає випадковий варіант: rock, paper або scissors
