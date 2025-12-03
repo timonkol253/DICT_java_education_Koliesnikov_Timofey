@@ -4,6 +4,8 @@ import java.util.Scanner;
 import java.util.Random;
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class RockPaperScissors {
     public static void main(String[] args) {
@@ -17,6 +19,12 @@ public class RockPaperScissors {
 
         // Зчитування рейтингу з файлу
         int userRating = readRatingFromFile(userName);
+
+        // Введення списку опцій
+        String optionsInput = scanner.nextLine().trim();
+        List<String> gameOptions = parseOptions(optionsInput);
+
+        System.out.println("Okay, let's start");
 
         // Головний цикл гри
         while (true) {
@@ -36,16 +44,16 @@ public class RockPaperScissors {
             }
 
             // Перевірка валідності введення
-            if (!isValidOption(userInput)) {
+            if (!isValidOption(userInput, gameOptions)) {
                 System.out.println("Invalid input");
                 continue;
             }
 
             // Випадковий вибір комп'ютера
-            String computerChoice = getRandomOption(random);
+            String computerChoice = getRandomOption(random, gameOptions);
 
             // Визначення результату гри
-            int gameResult = getGameResult(userInput, computerChoice);
+            int gameResult = getGameResult(userInput, computerChoice, gameOptions);
 
             // Оновлення рейтингу
             if (gameResult == 1) { // Перемога
@@ -53,7 +61,6 @@ public class RockPaperScissors {
             } else if (gameResult == 0) { // Нічия
                 userRating += 50;
             }
-            // При програші рейтинг не змінюється
 
             // Виведення результату
             String resultMessage = getResultMessage(gameResult, computerChoice);
@@ -61,6 +68,26 @@ public class RockPaperScissors {
         }
 
         scanner.close();
+    }
+
+    // Парсить список опцій з введення або повертає варіанти за замовчуванням
+    private static List<String> parseOptions(String input) {
+        List<String> options = new ArrayList<>();
+
+        if (input.isEmpty()) {
+            // Варіанти за замовчуванням
+            options.add("rock");
+            options.add("paper");
+            options.add("scissors");
+        } else {
+            // Парсинг користувацьких опцій
+            String[] parts = input.split(",");
+            for (String part : parts) {
+                options.add(part.trim().toLowerCase());
+            }
+        }
+
+        return options;
     }
 
     // Зчитує рейтинг користувача з файлу rating.txt
@@ -84,30 +111,29 @@ public class RockPaperScissors {
             // Файл не знайдено, повертаємо 0
         }
 
-        return 0; // Якщо ім'я не знайдено або файл не існує
+        return 0;
     }
 
     // Перевіряє, чи є введення валідним варіантом
-    private static boolean isValidOption(String input) {
-        return input.equals("rock") || input.equals("paper") || input.equals("scissors");
+    private static boolean isValidOption(String input, List<String> options) {
+        return options.contains(input);
     }
 
-    // Повертає випадковий варіант: rock, paper або scissors
-    private static String getRandomOption(Random random) {
-        String[] options = {"rock", "paper", "scissors"};
-        int randomIndex = random.nextInt(options.length);
-        return options[randomIndex];
+    // Повертає випадковий варіант зі списку опцій
+    private static String getRandomOption(Random random, List<String> options) {
+        int randomIndex = random.nextInt(options.size());
+        return options.get(randomIndex);
     }
 
     // Визначає результат гри: -1 (програш), 0 (нічия), 1 (перемога)
-    private static int getGameResult(String userChoice, String computerChoice) {
+    private static int getGameResult(String userChoice, String computerChoice, List<String> options) {
         // Перевірка на нічию
         if (userChoice.equals(computerChoice)) {
             return 0;
         }
 
         // Перевірка на перемогу користувача
-        if (isUserWinner(userChoice, computerChoice)) {
+        if (isUserWinner(userChoice, computerChoice, options)) {
             return 1;
         }
 
@@ -115,11 +141,24 @@ public class RockPaperScissors {
         return -1;
     }
 
-    // Перевіряє, чи виграв користувач
-    private static boolean isUserWinner(String userChoice, String computerChoice) {
-        return (userChoice.equals("rock") && computerChoice.equals("scissors")) ||
-                (userChoice.equals("paper") && computerChoice.equals("rock")) ||
-                (userChoice.equals("scissors") && computerChoice.equals("paper"));
+    // Перевіряє, чи виграв користувач за правилами циклічної гри
+    private static boolean isUserWinner(String userChoice, String computerChoice, List<String> options) {
+        int userIndex = options.indexOf(userChoice);
+        int computerIndex = options.indexOf(computerChoice);
+
+        // Створюємо список опцій, які програють userChoice
+        List<String> beatenOptions = new ArrayList<>();
+        int totalOptions = options.size();
+        int halfSize = totalOptions / 2;
+
+        // Беремо наступні halfSize опцій після userChoice (циклічно)
+        for (int i = 1; i <= halfSize; i++) {
+            int index = (userIndex + i) % totalOptions;
+            beatenOptions.add(options.get(index));
+        }
+
+        // Перевіряємо, чи computerChoice в списку опцій, які програють userChoice
+        return beatenOptions.contains(computerChoice);
     }
 
     // Повертає текст повідомлення залежно від результату гри
