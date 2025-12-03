@@ -1,34 +1,55 @@
 package khai.RockPaperScissors;
 
 import java.util.Scanner;
+import java.util.Random;
 
 public class RockPaperScissors {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
+        Random random = new Random();
 
         // Зчитування вводу користувача
         String userChoice = scanner.nextLine().trim().toLowerCase();
 
-        // Визначення варіанту, який перемагає вибір користувача
-        String computerChoice = getWinningOption(userChoice);
+        // Випадковий вибір комп'ютера
+        String computerChoice = getRandomOption(random);
+
+        // Визначення результату гри
+        String result = determineWinner(userChoice, computerChoice);
 
         // Виведення результату
-        System.out.println("Sorry, but the computer chose " + computerChoice);
+        System.out.println(result);
 
         scanner.close();
     }
 
-    // Повертає варіант, який перемагає вибір користувача
-    private static String getWinningOption(String userChoice) {
-        switch (userChoice) {
-            case "rock":
-                return "paper";
-            case "paper":
-                return "scissors";
-            case "scissors":
-                return "rock";
-            default:
-                return "unknown";
+    // Повертає випадковий варіант: rock, paper або scissors
+    private static String getRandomOption(Random random) {
+        String[] options = {"rock", "paper", "scissors"};
+        int randomIndex = random.nextInt(options.length);
+        return options[randomIndex];
+    }
+
+    // Визначає переможця та повертає відповідне повідомлення
+    private static String determineWinner(String userChoice, String computerChoice) {
+        // Перевірка на нічию
+        if (userChoice.equals(computerChoice)) {
+            return "There is a draw (" + computerChoice + ")";
         }
+
+        // Перевірка на перемогу користувача
+        if (isUserWinner(userChoice, computerChoice)) {
+            return "Well done. The computer chose " + computerChoice + " and failed";
+        }
+
+        // Програш користувача
+        return "Sorry, but the computer chose " + computerChoice;
+    }
+
+    // Перевіряє, чи виграв користувач
+    private static boolean isUserWinner(String userChoice, String computerChoice) {
+        return (userChoice.equals("rock") && computerChoice.equals("scissors")) ||
+                (userChoice.equals("paper") && computerChoice.equals("rock")) ||
+                (userChoice.equals("scissors") && computerChoice.equals("paper"));
     }
 }
