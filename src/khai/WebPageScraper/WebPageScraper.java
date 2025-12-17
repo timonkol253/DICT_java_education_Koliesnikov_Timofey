@@ -1,11 +1,9 @@
 package khai.WebPageScraper;
 
 import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
-import org.jsoup.nodes.Element;
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.Map;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.Scanner;
 
 /**
@@ -22,59 +20,43 @@ public class WebPageScraper {
         System.out.print("Input the URL: > ");
         String url = scanner.nextLine().trim();
 
-        scrapeMoviePage(url);
+        savePageContent(url);
 
         scanner.close();
     }
 
     /**
-     * Вилучає інформацію про фільм зі сторінки IMDb.
-     * Витягує назву та опис фільму з наданої URL-адреси.
-     * URL-адреса повинна містити слово 'title', щоб розглядатися як дійсна сторінка фільму IMDb.
+     * Зберігає вихідний код веб-сторінки у файл source.html.
+     * Перевіряє статус-код відповіді та зберігає контент у бінарному режимі.
      *
-     * @param url URL-адреса IMDb для аналізу
+     * @param url URL-адреса сторінки для збереження
      */
-    private static void scrapeMoviePage(String url) {
-        // Перевіряємо, чи містить URL слово 'title'
-        if (!url.contains("title")) {
-            System.out.println("Invalid movie page!");
-            return;
-        }
-
+    private static void savePageContent(String url) {
         try {
-            // Створюємо з'єднання та встановлюємо заголовок Accept-Language для отримання вмісту англійською мовою
-            org.jsoup.Connection connection = Jsoup.connect(url);
-            connection.header("Accept-Language", "en-US,en;q=0.5");
+            // Отримуємо відповідь та перевіряємо статус-код
+            org.jsoup.Connection.Response response = Jsoup.connect(url)
+                    .followRedirects(true)
+                    .execute();
+            int statusCode = response.statusCode();
 
-            Document doc = connection.get();
-
-            // Вилучаємо назву фільму з тега <title>
-            String title = doc.title();
-
-            // Вилучаємо опис фільму з мета-тега
-            Element metaDescription = doc.select("meta[name=description]").first();
-            String description = "";
-
-            if (metaDescription != null) {
-                description = metaDescription.attr("content");
-            }
-
-            // Перевіряємо, що були отримані як назва, так і опис
-            if (title == null || title.isEmpty() || description.isEmpty()) {
-                System.out.println("Invalid movie page!");
+            // Перевіряємо, чи код успішний
+            if (statusCode != 200) {
+                System.out.println("The URL returned " + statusCode + "!");
                 return;
             }
 
-            // Створюємо словник для збереження інформації про фільм
-            Map<String, String> movieInfo = new HashMap<>();
-            movieInfo.put("title", title);
-            movieInfo.put("description", description);
+            // Отримуємо HTML-контент
+            String pageContent = response.body();
 
-            // Виводимо інформацію про фільм
-            System.out.println(title + ": " + description);
+            // Зберігаємо контент у файл у бінарному режимі
+            Files.write(Paths.get("source.html"), pageContent.getBytes());
+
+            System.out.println("Content saved.");
 
         } catch (IOException e) {
-            System.out.println("Invalid movie page!");
+            System.out.println("The URL returned 404!");
+        } catch (Exception e) {
+            System.out.println("The URL returned 404!");
         }
     }
 }
