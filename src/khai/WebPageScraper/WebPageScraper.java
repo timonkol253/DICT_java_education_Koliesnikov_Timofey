@@ -1,62 +1,211 @@
 package khai.WebPageScraper;
 
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 
-/**
- * Клас для вилучення інформації про фільми зі сторінок IMDb.
- */
 public class WebPageScraper {
 
-    /**
-     * Основний метод програми.
-     */
+    private static final String IMDB_DOMAIN = "imdb.com";
+    private static final String TITLE_KEYWORD = "title";
+    private static final String OUTPUT_FILE = "source.html";
+    private static final String NATURE_DOMAIN = "nature.com";
+
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
 
         System.out.print("Input the URL: > ");
         String url = scanner.nextLine().trim();
 
-        savePageContent(url);
+        if (isValidImdbUrl(url)) {
+            Map<String, String> result = scrapeMovieData(url);
+            if (result != null) {
+                System.out.println(result.get("title") + ": " + result.get("description"));
+            } else {
+                System.out.println("Invalid movie page!");
+            }
+        } else if (url.toLowerCase().contains(NATURE_DOMAIN)) {
+            List<String> savedArticles = scrapeNatureArticles(url);
+            if (!savedArticles.isEmpty()) {
+                System.out.println("Saved articles: " + savedArticles);
+            }
+        } else {
+            saveWebPage(url);
+        }
 
         scanner.close();
     }
 
-    /**
-     * Зберігає вихідний код веб-сторінки у файл source.html.
-     * Перевіряє статус-код відповіді та зберігає контент у бінарному режимі.
-     *
-     * @param url URL-адреса сторінки для збереження
-     */
-    private static void savePageContent(String url) {
+    public static List<String> scrapeNatureArticles(String url) {
+        List<String> savedArticles = new ArrayList<>();
+
         try {
-            // Отримуємо відповідь та перевіряємо статус-код
+            Document doc = Jsoup.connect(url)
+                    .header("Accept-Language", "en-US,en;q=0.5")
+                    .userAgent("Mozilla/5.0")
+                    .get();
+
+            Elements articles = doc.select("article");
+
+            for (Element article : articles) {
+                Element typeSpan = article.select("span[data-test=article.type]").first();
+                if (typeSpan == null) continue;
+
+                String articleType = typeSpan.text().trim();
+                if (!articleType.equals("News")) continue;
+
+                Element linkElement = article.select("a").first();
+                if (linkElement == null) continue;
+
+                String articleUrl = linkElement.attr("href");
+                String articleTitle = linkElement.text().trim();
+
+                if (articleTitle.isEmpty() || articleUrl.isEmpty()) continue;
+
+                if (!articleUrl.startsWith("http")) {
+                    articleUrl = "https://www.nature.com" + articleUrl;
+                }
+
+                try {
+                    Document articleDoc = Jsoup.connect(articleUrl)
+                            .header("Accept-Language", "en-US,en;q=0.5")
+                            .userAgent("Mozilla/5.0")
+                            .get();
+
+                    Element bodyDiv = articleDoc.selectFirst("div[class*=body]");
+                    if (bodyDiv == null) continue;
+
+                    String articleContent = bodyDiv.text();
+                    String filename = sanitizeFilename(articleTitle);
+
+                    if (saveArticleToFile(articleContent, filename)) {
+                        savedArticles.add(filename);
+                    }
+                } catch (IOException e) {
+                    continue;
+                }
+            }
+
+        } catch (IOException e) {
+            System.err.println("Error: " + e.getMessage());
+        }
+
+        return savedArticles;
+    }
+
+    private static String sanitizeFilename(String title) {
+        String cleaned = title.replaceAll("['\",;:!?—–-]", "");
+        cleaned = cleaned.replaceAll("\\s+", "_");
+        return cleaned + ".txt";
+    }
+
+    private static boolean saveArticleToFile(String content, String filename) {
+        try (FileOutputStream fos = new FileOutputStream(filename)) {
+            byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+            fos.write(bytes);
+            fos.flush();
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    public static void saveWebPage(String url) {
+        try {
             org.jsoup.Connection.Response response = Jsoup.connect(url)
-                    .followRedirects(true)
+                    .header("Accept-Language", "en-US,en;q=0.5")
+                    .userAgent("Mozilla/5.0")
                     .execute();
+
             int statusCode = response.statusCode();
 
-            // Перевіряємо, чи код успішний
             if (statusCode != 200) {
                 System.out.println("The URL returned " + statusCode + "!");
                 return;
             }
 
-            // Отримуємо HTML-контент
             String pageContent = response.body();
-
-            // Зберігаємо контент у файл у бінарному режимі
-            Files.write(Paths.get("source.html"), pageContent.getBytes());
-
+            saveToFile(pageContent, OUTPUT_FILE);
             System.out.println("Content saved.");
 
         } catch (IOException e) {
-            System.out.println("The URL returned 404!");
-        } catch (Exception e) {
-            System.out.println("The URL returned 404!");
+            System.err.println("Error: " + e.getMessage());
         }
+    }
+
+    private static void saveToFile(String content, String filename) {
+        try (FileOutputStream fos = new FileOutputStream(filename)) {
+            byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+            fos.write(bytes);
+            fos.flush();
+        } catch (IOException e) {
+            System.err.println("Error saving file: " + e.getMessage());
+        }
+    }
+
+    public static Map<String, String> scrapeMovieData(String url) {
+        try {
+            Document doc = Jsoup.connect(url)
+                    .header("Accept-Language", "en-US,en;q=0.5")
+                    .userAgent("Mozilla/5.0")
+                    .get();
+
+            String title = extractTitle(doc);
+            String description = extractDescription(doc);
+
+            if (title != null && !title.isEmpty() &&
+                    description != null && !description.isEmpty()) {
+
+                Map<String, String> result = new HashMap<>();
+                result.put("title", title);
+                result.put("description", description);
+                return result;
+            }
+
+        } catch (IOException e) {
+            System.err.println("Error: " + e.getMessage());
+        }
+
+        return null;
+    }
+
+    private static boolean isValidImdbUrl(String url) {
+        return url != null &&
+                url.toLowerCase().contains(IMDB_DOMAIN) &&
+                url.toLowerCase().contains(TITLE_KEYWORD);
+    }
+
+    private static String extractTitle(Document doc) {
+        String fullTitle = doc.title();
+
+        if (fullTitle == null || fullTitle.isEmpty()) {
+            return null;
+        }
+
+        if (fullTitle.contains(" - IMDb")) {
+            return fullTitle.replace(" - IMDb", "").trim();
+        }
+
+        return fullTitle;
+    }
+
+    private static String extractDescription(Document doc) {
+        Element metaDescription = doc.select("meta[name=description]").first();
+
+        if (metaDescription != null) {
+            String description = metaDescription.attr("content");
+            return description.isEmpty() ? null : description;
+        }
+
+        return null;
     }
 }
